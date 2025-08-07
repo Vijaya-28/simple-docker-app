@@ -24,9 +24,7 @@ simple-docker-app/
 ├── Jenkinsfile # Jenkins pipeline definition
 └── README.md
 
-yaml
-Copy
-Edit
+
 
 ---
 
@@ -42,10 +40,3 @@ The Jenkins pipeline performs:
 
 ---
 
-## ⚙️ Setup Instructions
-
-### 🔹 1. Clone this repo
-
-```bash
-git clone https://github.com/<your-username>/simple-docker-app.git
-cd simple-docker-app
