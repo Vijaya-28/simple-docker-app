@@ -1,11 +1,6 @@
 pipeline {
     agent any
 
-    environment {
-        IMAGE_NAME = "simple-docker-app"
-        DOCKER_HUB_USER = "yourdockerhubusername"
-    }
-
     stages {
         stage('Checkout') {
             steps {
@@ -16,32 +11,40 @@ pipeline {
         stage('Build') {
             steps {
                 echo 'Building Docker image...'
-                sh 'docker build -t $IMAGE_NAME .'
+                sh 'docker build -t simple-docker-app .'
             }
         }
 
         stage('Test') {
             steps {
                 echo 'Running simple test...'
-                sh 'python app.py & sleep 5 && curl -f http://localhost:80 || exit 1'
+                sh '''
+                    docker run -d -p 5000:5000 --name test-container simple-docker-app
+                    sleep 5
+                    curl -f http://localhost:5000 || (docker logs test-container && exit 1)
+                    docker stop test-container
+                    docker rm test-container
+                '''
             }
         }
 
         stage('Push to DockerHub') {
+            when {
+                expression { return currentBuild.currentResult == 'SUCCESS' }
+            }
             steps {
-                withCredentials([usernamePassword(credentialsId: 'docker-hub-creds', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
-                    sh 'echo "$DOCKER_PASS" | docker login -u "$DOCKER_USER" --password-stdin'
-                    sh 'docker tag $IMAGE_NAME $DOCKER_USER/$IMAGE_NAME:latest'
-                    sh 'docker push $DOCKER_USER/$IMAGE_NAME:latest'
-                }
+                echo 'Pushing image to DockerHub...'
+                // Add your docker login + push commands here
             }
         }
 
         stage('Deploy') {
+            when {
+                expression { return currentBuild.currentResult == 'SUCCESS' }
+            }
             steps {
-                echo 'Deploying container...'
-                sh 'docker stop $(docker ps -q --filter ancestor=$DOCKER_HUB_USER/$IMAGE_NAME:latest) || true'
-                sh 'docker run -d -p 80:80 $DOCKER_HUB_USER/$IMAGE_NAME:latest'
+                echo 'Deploying app...'
+                // Add your deployment steps here
             }
         }
     }
